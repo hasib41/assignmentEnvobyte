@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+
+# Environment
+.env
+.env.*.local
+
+# SQLite databases
+*.db
+*.db-journal
+prisma/*.db
+prisma/*.db-journal
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
