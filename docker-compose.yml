@@ -1,0 +1,30 @@
+# Spins up MySQL for local development and tests.
+#
+#   docker compose up -d db      # start MySQL in the background
+#   docker compose down          # stop it (add -v to also wipe data)
+#
+# Host port 3307 is used (not 3306) to avoid clashing with any MySQL you may
+# already run locally. The DATABASE_URL in .env matches this.
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: monica_contacts_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: monica_contacts
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Creates the separate test database on first startup.
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  mysql_data:

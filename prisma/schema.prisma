@@ -1,0 +1,67 @@
+// Prisma schema — Monica-style Contact module (Express reimplementation).
+//
+// Column names use snake_case (via @map) to mirror Monica's Laravel/MySQL
+// conventions. The database is MySQL (matching the assignment's original
+// stack); start it with `docker compose up -d db`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// An account groups a set of users and all of their contacts. Every contact
+/// belongs to exactly one account — this is how Monica scopes data so a user
+/// only ever sees their own account's contacts.
+model Account {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users    User[]
+  contacts Contact[]
+
+  @@map("accounts")
+}
+
+/// An authenticated user. Belongs to an account.
+model User {
+  id        Int      @id @default(autoincrement())
+  accountId Int      @map("account_id")
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("users")
+}
+
+/// A contact in a user's personal CRM.
+model Contact {
+  id         Int      @id @default(autoincrement())
+  accountId  Int      @map("account_id")
+  firstName  String   @map("first_name")
+  lastName   String?  @map("last_name")
+  middleName String?  @map("middle_name")
+  nickname   String?
+  // --- Favorite & Notes feature (Assignment Part 2) ---
+  isFavorite   Boolean @default(false) @map("is_favorite")
+  personalNote String? @db.Text @map("personal_note")
+  // ----------------------------------------------------
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  // Speeds up "favorite" filtering and the stats count, scoped per account.
+  @@index([accountId, isFavorite])
+  @@map("contacts")
+}
